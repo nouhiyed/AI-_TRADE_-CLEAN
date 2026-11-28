@@ -9,6 +9,14 @@ on:
       - 'scripts/backtest_v3_2y.py'
       - 'scripts/research_v3_demo_entry_alignment.py'
       - '.github/workflows/v3-entry-quality-diagnostics.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'scripts/v3_entry_quality_diagnostics.py'
+      - 'scripts/backtest_v3_2y.py'
+      - 'scripts/research_v3_demo_entry_alignment.py'
+      - '.github/workflows/v3-entry-quality-diagnostics.yml'
 jobs:
   diagnostics:
     runs-on: ubuntu-latest
