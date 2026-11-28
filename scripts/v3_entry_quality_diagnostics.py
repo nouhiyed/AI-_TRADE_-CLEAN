@@ -23,7 +23,7 @@ FEATURES = ["adx_5m", "adx_15m", "rsi_5m", "volume_ratio",
             "body_atr", "close_location", "ema9_extension_atr",
             "atr_pct", "htf_ema_spread_pct"]
 
-def feature_snapshot(data, plan):
+def feature_snapshot(data, plan, symbol):
     five, fifteen, hourly = data["5m"], data["15m"], data["1h"]
     v = FuturesScalpingStrategyV3.value
     shape = FuturesScalpingStrategyV3.candle_shape(five)
@@ -33,7 +33,7 @@ def feature_snapshot(data, plan):
     e21 = v(fifteen, "EMA_21")
     e50 = v(fifteen, "EMA_50")
     return {
-        "signal_time": pd.Timestamp(five["open_time"].iloc[-1]).isoformat(),
+        "signal_time": pd.Timestamp(five["open_time"].iloc[-1]).isoformat(),\n        "symbol": symbol,
         "setup": str(plan.get("setup", "")),
         "direction": str(plan.get("direction", "")),
         "adx_5m": v(five, "ADX"),
@@ -55,14 +55,14 @@ def main():
     ap.add_argument("--out", default="data/v3_entry_diagnostics")
     args = ap.parse_args()
 
-    candidates, reasons = [], Counter()
+    candidates, reasons = [], Counter()\n    active_symbol = None
     original_analyze = FuturesScalpingStrategyV3.analyze
     original_validator = bt.entry_is_valid
 
     def observed_analyze(self, data, costs=None):
         result = original_analyze(self, data, costs)
         if result.get("success") is True:
-            candidates.append(feature_snapshot(data, result))
+            candidates.append(feature_snapshot(data, result, active_symbol))
         else:
             reasons[result.get("reason", "unknown")] += 1
         return result
@@ -88,11 +88,11 @@ def main():
 
     # A replay can have at most one open position per symbol. Match each realized
     # trade to the signal on the immediately preceding closed 5m candle.
-    by_signal = {pd.Timestamp(x["signal_time"]).isoformat(): x for x in candidates}
+    by_signal = {(x["symbol"], pd.Timestamp(x["signal_time"]).isoformat()): x for x in candidates}
     linked = []
     for trade in all_trades:
         signal_time = (pd.Timestamp(trade["entry_time"]) - pd.Timedelta(minutes=5)).isoformat()
-        feature = by_signal.get(signal_time)
+        feature = by_signal.get((trade["symbol"], signal_time))
         if feature:
             linked.append({**feature, **trade,
                            "period": "OOS" if pd.Timestamp(trade["entry_time"]) >= SPLIT else "IS"})
