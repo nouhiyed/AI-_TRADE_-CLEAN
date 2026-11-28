@@ -11,7 +11,7 @@ on:
       - '.github/workflows/v3-entry-quality-diagnostics.yml'
   pull_request:
     branches:
-      - main
+      - research/trailing-retained-exit-sweep
     paths:
       - 'scripts/v3_entry_quality_diagnostics.py'
       - 'scripts/backtest_v3_2y.py'
