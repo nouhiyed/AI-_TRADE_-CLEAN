@@ -1,4 +1,7 @@
 name: V3 Causal Entry Filter Replay
+concurrency:
+  group: v3-causal-entry-filter-replay
+  cancel-in-progress: true
 on:
   workflow_dispatch:
   push:
