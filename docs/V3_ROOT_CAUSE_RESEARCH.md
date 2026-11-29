@@ -12,6 +12,7 @@ This audit does not change production strategy rules, the trailing-stop policy, 
 4. **The advertised market universe is overstated.** The README says 250 symbols per market, but `BinanceMarketData.fetch_top_symbols` clamps the limit to 30, and both current scan paths request 30.
 5. **Nominal target RR is not realized exit RR.** V3 calculates a take-profit level to validate a nominal net-RR threshold, while the production trailing policy suppresses fixed take-profit execution and does not enforce a time exit. The realized reward distribution is therefore determined by trailing exits, not the nominal target multiple.
 6. **Prior performance is not portfolio performance.** Existing historical results replay each symbol independently. They do not enforce the live account's concurrent-position limit, reserved-risk ceiling, daily loss stop, per-symbol cooldown, or shared margin. The new research workflow applies these controls after generating the individual symbol trade paths.
+7. **Scalping costs are structurally material.** The current V3 assumptions are 5 bps fee + 5 bps adverse slippage per side for Futures (about 20 bps round trip) and 10 bps fee + 5 bps slippage per side for Spot (about 30 bps round trip), before any additional market impact. A 5-minute signal must demonstrate edge after these costs, not merely predict direction.
 
 ## What competitor projects contribute
 
@@ -19,6 +20,12 @@ This audit does not change production strategy rules, the trailing-stop policy, 
 - **Jesse:** it separates raw signal significance testing from full-strategy Monte Carlo. The former tests whether entry timing contains information; the latter tests whether the completed equity curve is robust to alternative trade orders and candle paths.
 - **Hummingbot:** its position executor formalizes stop-loss, take-profit, time-limit, and trailing barriers as a position lifecycle. We should test whether a time barrier improves a scalping strategy, but must not change the current exit policy without independent OOS evidence.
 - **OctoBot AI Hedge Fund:** its own README labels the multi-agent hedge-fund repository work in progress and not production-ready. Its role separation is a design reference, not proof that LLM agents create trading edge.
+
+## External empirical evidence
+
+- A June 2026 cryptocurrency microstructure study using more than three million minute observations reported weak short-horizon information content and found that no tested strategy survived standard exchange fees after leakage controls. This supports treating costs as a first-order hurdle, not a small backtest adjustment: https://www.frontiersin.org/journals/blockchain/articles/10.3389/fbloc.2026.1811716/full
+- A May 2026 BTC walk-forward study found that naive sign-based forecasts failed after transaction costs, while cost-aware thresholds restored profitability only in selected configurations: https://papers.ssrn.com/sol3/Delivery.cfm/6795938.pdf?abstractid=6795938
+- The Probability of Backtest Overfitting framework (CSCV/PBO) and Deflated Sharpe Ratio address the selection bias created by trying many variants and reporting only the best one: https://escholarship.org/uc/item/4w1110bb and https://doi.org/10.3905/jpm.2014.40.5.094
 
 ## Research sequence
 
