@@ -33,7 +33,8 @@ def feature_snapshot(data, plan, symbol):
     e21 = v(fifteen, "EMA_21")
     e50 = v(fifteen, "EMA_50")
     return {
-        "signal_time": pd.Timestamp(five["open_time"].iloc[-1]).isoformat(),\n        "symbol": symbol,
+        "signal_time": pd.Timestamp(five["open_time"].iloc[-1]).isoformat(),
+        "symbol": symbol,
         "setup": str(plan.get("setup", "")),
         "direction": str(plan.get("direction", "")),
         "adx_5m": v(five, "ADX"),
@@ -55,7 +56,8 @@ def main():
     ap.add_argument("--out", default="data/v3_entry_diagnostics")
     args = ap.parse_args()
 
-    candidates, reasons = [], Counter()\n    active_symbol = None
+    candidates, reasons = [], Counter()
+    active_symbol = None
     original_analyze = FuturesScalpingStrategyV3.analyze
     original_validator = bt.entry_is_valid
 
