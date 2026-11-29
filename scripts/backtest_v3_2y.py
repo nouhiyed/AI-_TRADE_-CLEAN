@@ -361,7 +361,9 @@ def replay_symbol(market: str, symbol: str, raw: pd.DataFrame) -> tuple[list, di
         fees = (position["entry"] * qty + mark_exit * qty) * FEE[market]
         open_at_end = {
             "market": market, "symbol": symbol, "direction": direction,
+            "setup": position.get("setup", ""),
             "entry_time": position["entry_time"], "entry_price": position["entry"],
+            "initial_stop": position["initial_stop"], "initial_risk": position["initial_risk"],
             "mark_price": mark, "stop_price": position["stop"],
             "trailing_armed": position["armed"], "unrealized_net_R": gross - fees,
         }
