@@ -79,6 +79,7 @@ def main():
         start_ms = int(pd.Timestamp(bt.START_UTC).timestamp() * 1000)
         end_ms = int(pd.Timestamp.now(tz="UTC").timestamp() * 1000)
         for symbol in [x.strip().upper() for x in args.symbols.split(",") if x.strip()]:
+            active_symbol = symbol
             print(f"[V3 ENTRY DIAGNOSTICS] {symbol}", flush=True)
             raw = bt.fetch_5m("futures", symbol, start_ms, end_ms)
             trades, meta = bt.replay_symbol("futures", symbol, raw)
