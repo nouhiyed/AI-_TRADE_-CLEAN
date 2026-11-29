@@ -249,8 +249,8 @@ def simulate_portfolio(candidates, profile, initial_balance=1000.0, tie_break="a
 
 def default_profiles():
     risk_defaults = RiskManager.__init__.__defaults__ or ()
-    daily_loss_default = float(risk_defaults[0]) if risk_defaults else 3.0
-    total_risk_default = float(risk_defaults[1]) if len(risk_defaults) > 1 else 2.0
+    daily_loss_default = float(risk_defaults[-2]) if len(risk_defaults) >= 2 else 3.0
+    total_risk_default = float(risk_defaults[-1]) if len(risk_defaults) >= 1 else 2.0
     common = {
         "risk_pct": float(AUTOPILOT_DEFAULTS["risk_pct"]),
         "max_concurrent": int(AUTOPILOT_DEFAULTS["max_concurrent"]),
