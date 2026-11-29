@@ -37,6 +37,8 @@ def main():
     ap.add_argument("--out",default="data/v3_causal_filter_replay")
     args=ap.parse_args()
     symbols=[s.strip().upper() for s in args.symbols.split(",") if s.strip()]
+    # Thresholds are frozen from IS; replay OOS plus four warm-up days only.
+    bt.START_UTC="2025-11-12T00:00:00+00:00"
     start_ms=int(pd.Timestamp(bt.START_UTC).timestamp()*1000)
     end_ms=int(pd.Timestamp.now(tz="UTC").timestamp()*1000)
 
@@ -130,15 +132,13 @@ def main():
     for name,trades in all_results.items():
         trades.sort(key=lambda t:(t["entry_time"],t["symbol"]))
         for period,subset in (
-            ("IS",[t for t in trades if pd.Timestamp(t["entry_time"])<SPLIT]),
+            ("WARMUP",[t for t in trades if pd.Timestamp(t["entry_time"])<SPLIT]),
             ("OOS",[t for t in trades if pd.Timestamp(t["entry_time"])>=SPLIT]),
-            ("ALL",trades),
         ):
             rows.append({"scenario":name,"period":period,**stats(subset)})
     baseline_oos=next(x for x in rows if x["scenario"]=="baseline" and x["period"]=="OOS")
-    baseline_is=next(x for x in rows if x["scenario"]=="baseline" and x["period"]=="IS")
     for row in rows:
-        base=baseline_oos if row["period"]=="OOS" else baseline_is if row["period"]=="IS" else None
+        base=baseline_oos if row["period"]=="OOS" else None
         if base and row["scenario"]!="baseline":
             row["delta_net_R_vs_baseline"]=round(row["net_R"]-base["net_R"],3)
             row["delta_trades_vs_baseline"]=row["trades"]-base["trades"]
@@ -152,8 +152,9 @@ def main():
         pd.DataFrame(trades).to_csv(out/f"trades_{name}.csv",index=False)
     (out/"report.json").write_text(json.dumps({
         "purpose":"Causal replay of fixed entry-filter hypotheses; no live strategy changes.",
-        "symbols":symbols,"start":bt.START_UTC,"oos_start":SPLIT.isoformat(),
+        "symbols":symbols,"warmup_start":bt.START_UTC,"oos_start":SPLIT.isoformat(),
         "threshold_source":"Pre-existing first-year IS quartiles from observational diagnostics; no OOS tuning.",
+        "evaluation_window":"OOS only; four pre-OOS days are replayed for indicator warm-up and any position crossing the split.",
         "baseline_trade_count":len(all_results["baseline"]),
         "scenario_trade_counts":{k:len(v) for k,v in all_results.items()},
         "filter_candidate_veto_counts":dict(veto_counts),
