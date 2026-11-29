@@ -1,6 +1,6 @@
 import unittest
 
-from scripts.v3_portfolio_execution_audit import simulate_portfolio
+from scripts.v3_portfolio_execution_audit import default_profiles, simulate_portfolio
 
 
 def trade(symbol, entry, exit_, net_r=-1.0, price=100.0, stop=99.0, open_end=False):
@@ -70,6 +70,31 @@ class PortfolioReplayTests(unittest.TestCase):
         self.assertEqual(summary["open_at_end"], 1)
         self.assertEqual(rejected["capacity"], 1)
         self.assertGreater(summary["unrealized_pnl_usd_at_end"], 0)
+
+
+    def test_production_profile_matches_repository_defaults(self):
+        profile = default_profiles()["production_default"]
+        self.assertEqual(profile["max_concurrent"], 3)
+        self.assertEqual(profile["risk_pct"], 0.5)
+        self.assertEqual(profile["cooldown_min"], 30)
+        self.assertEqual(profile["max_daily_loss_pct"], 3.0)
+        self.assertEqual(profile["max_total_risk_pct"], 2.0)
+        self.assertEqual(profile["leverage"], 5.0)
+        self.assertEqual(profile["margin_cap_pct"], 25.0)
+
+    def test_total_reserved_risk_is_capped_at_two_percent(self):
+        rows = [
+            trade("BTCUSDT", "2026-01-01T00:00:00Z", "2026-01-01T03:00:00Z"),
+            trade("ETHUSDT", "2026-01-01T00:00:00Z", "2026-01-01T03:00:00Z"),
+            trade("SOLUSDT", "2026-01-01T00:00:00Z", "2026-01-01T03:00:00Z"),
+            trade("BNBUSDT", "2026-01-01T00:00:00Z", "2026-01-01T03:00:00Z"),
+            trade("XRPUSDT", "2026-01-01T00:00:00Z", "2026-01-01T03:00:00Z"),
+        ]
+        profile = {**BASE, "max_concurrent": 5}
+        summary, accepted, rejected = simulate_portfolio(rows, profile)
+        self.assertEqual(len(accepted), 4)
+        self.assertEqual(rejected["total_risk"], 1)
+        self.assertLessEqual(sum(x["risk_usd"] for x in accepted), 20.0 + 1e-9)
 
 
 if __name__ == "__main__":
