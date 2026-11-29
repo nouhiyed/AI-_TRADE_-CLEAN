@@ -1,0 +1,47 @@
+name: V3 Causal Entry Filter Replay
+concurrency:
+  group: v3-causal-entry-filter-replay
+  cancel-in-progress: true
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - research/v3-causal-entry-filter-replay
+    paths:
+      - 'scripts/v3_causal_entry_filter_replay.py'
+      - 'scripts/v3_entry_quality_diagnostics.py'
+      - 'scripts/backtest_v3_2y.py'
+      - 'scripts/download_v3_oos_vision.py'
+      - '.github/workflows/v3-causal-entry-filter-replay.yml'
+  pull_request:
+    branches:
+      - research/v3-entry-quality-diagnostics
+    paths:
+      - 'scripts/v3_causal_entry_filter_replay.py'
+      - 'scripts/v3_entry_quality_diagnostics.py'
+      - 'scripts/backtest_v3_2y.py'
+      - '.github/workflows/v3-causal-entry-filter-replay.yml'
+jobs:
+  causal-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Download Binance Vision historical data
+        run: python scripts/download_v3_oos_vision.py
+      - name: Run causal entry filter replay
+        run: |
+          PYTHONPATH=scripts:. python scripts/v3_causal_entry_filter_replay.py \
+            --symbols "BTCUSDT,ETHUSDT,BNBUSDT,SOLUSDT,XRPUSDT,ADAUSDT,DOGEUSDT,LINKUSDT" \
+            --out data/v3_causal_filter_replay
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v3-causal-entry-filter-replay
+          path: data/v3_causal_filter_replay/
+          retention-days: 30
