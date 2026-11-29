@@ -9,6 +9,14 @@ on:
       - 'scripts/v3_entry_quality_diagnostics.py'
       - 'scripts/backtest_v3_2y.py'
       - '.github/workflows/v3-causal-entry-filter-replay.yml'
+  pull_request:
+    branches:
+      - research/v3-entry-quality-diagnostics
+    paths:
+      - 'scripts/v3_causal_entry_filter_replay.py'
+      - 'scripts/v3_entry_quality_diagnostics.py'
+      - 'scripts/backtest_v3_2y.py'
+      - '.github/workflows/v3-causal-entry-filter-replay.yml'
 jobs:
   causal-replay:
     runs-on: ubuntu-latest
