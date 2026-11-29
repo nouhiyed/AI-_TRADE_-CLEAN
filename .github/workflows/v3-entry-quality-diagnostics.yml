@@ -1,0 +1,45 @@
+name: V3 Entry Quality Diagnostics
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - research/v3-entry-quality-diagnostics
+    paths:
+      - 'scripts/v3_entry_quality_diagnostics.py'
+      - 'scripts/backtest_v3_2y.py'
+      - 'scripts/research_v3_demo_entry_alignment.py'
+      - 'scripts/download_v3_futures_vision.py'
+      - '.github/workflows/v3-entry-quality-diagnostics.yml'
+  pull_request:
+    branches:
+      - research/trailing-retained-exit-sweep
+    paths:
+      - 'scripts/v3_entry_quality_diagnostics.py'
+      - 'scripts/backtest_v3_2y.py'
+      - 'scripts/research_v3_demo_entry_alignment.py'
+      - 'scripts/download_v3_futures_vision.py'
+      - '.github/workflows/v3-entry-quality-diagnostics.yml'
+jobs:
+  diagnostics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Download Binance Vision historical data
+        run: python scripts/download_v3_futures_vision.py
+      - name: Run observational entry diagnostics
+        run: |
+          PYTHONPATH=scripts:. python scripts/v3_entry_quality_diagnostics.py \
+            --symbols "BTCUSDT,ETHUSDT,BNBUSDT,SOLUSDT,XRPUSDT,ADAUSDT,DOGEUSDT,LINKUSDT" \
+            --out data/v3_entry_diagnostics
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v3-entry-quality-diagnostics
+          path: data/v3_entry_diagnostics/
+          retention-days: 30
