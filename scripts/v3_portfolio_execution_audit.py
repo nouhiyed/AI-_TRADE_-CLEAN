@@ -246,6 +246,31 @@ def simulate_portfolio(candidates, profile, initial_balance=1000.0, tie_break="a
     return summary, accepted, dict(rejected)
 
 
+def breakdown_rows(rows, keys):
+    groups = defaultdict(list)
+    for row in rows:
+        groups[tuple(str(row.get(key, "")) for key in keys)].append(row)
+    output = []
+    for key, group in sorted(groups.items()):
+        closed = [x for x in group if not x["is_open_at_end"]]
+        pnls = [float(x["pnl_usd"]) for x in closed]
+        gains = sum(x for x in pnls if x > 0)
+        losses = -sum(x for x in pnls if x < 0)
+        item = dict(zip(keys, key))
+        item.update({
+            "accepted": len(group),
+            "closed": len(closed),
+            "open_at_end": len(group) - len(closed),
+            "wins": sum(1 for x in pnls if x > 0),
+            "win_rate_pct": round(100 * sum(1 for x in pnls if x > 0) / len(pnls), 2) if pnls else 0.0,
+            "net_pnl_usd": round(sum(pnls), 4),
+            "profit_factor": round(gains / losses, 4) if losses > 0 else None,
+            "sum_trade_R": round(sum(float(x["net_R"]) for x in closed), 4),
+        })
+        output.append(item)
+    return output
+
+
 def default_profiles():
     risk_defaults = RiskManager.__init__.__defaults__ or ()
     daily_loss_default = float(risk_defaults[-2]) if len(risk_defaults) >= 2 else 3.0
@@ -338,6 +363,8 @@ def main():
     pd.DataFrame(candidates).to_csv(out / "independent_symbol_candidates.csv", index=False)
     for name, rows in all_results.items():
         pd.DataFrame(rows).to_csv(out / ("accepted_" + name + ".csv"), index=False)
+        pd.DataFrame(breakdown_rows(rows, ["symbol", "setup", "direction"])).to_csv(
+            out / ("breakdown_" + name + ".csv"), index=False)
     (out / "symbol_replay_metadata.json").write_text(json.dumps(metadata, indent=2, default=str))
 
     report = {
