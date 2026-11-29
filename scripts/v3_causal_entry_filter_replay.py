@@ -11,6 +11,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import backtest_v3_2y as bt
 from v3_entry_quality_diagnostics import feature_snapshot
+from research_v3_demo_entry_alignment import demo_aligned_entry_is_valid
 from core.scalping_v3 import FuturesScalpingStrategyV3
 
 SPLIT = pd.Timestamp("2025-11-16T00:00:00Z")
@@ -41,6 +42,7 @@ def main():
 
     original_analyze=FuturesScalpingStrategyV3.analyze
     original_build=bt.build_indicators
+    original_validator=bt.entry_is_valid
     active_symbol=None
     cached_indicators=None
     rows=[]
@@ -85,6 +87,8 @@ def main():
 
     all_results={}
     try:
+        # Match the DEMO 0.30-ATR entry drift and net-RR validation used in PR #49.
+        bt.entry_is_valid=demo_aligned_entry_is_valid
         for symbol in symbols:
             active_symbol=symbol
             raw=bt.fetch_5m("futures",symbol,start_ms,end_ms)
@@ -119,6 +123,7 @@ def main():
     finally:
         FuturesScalpingStrategyV3.analyze=original_analyze
         bt.build_indicators=original_build
+        bt.entry_is_valid=original_validator
 
     # Summarize pooled per-symbol sequential replay (not shared-account portfolio).
     rows=[]
