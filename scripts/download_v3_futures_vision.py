@@ -41,12 +41,14 @@ def main():
         # Current month is supplemented with daily files for up to yesterday.
         today=END.date()
         first=today.replace(day=1)
-        for day in range(first,today):
+        day=first
+        while day < today:
             url=f"{BASE}/daily/klines/{symbol}/5m/{symbol}-5m-{day.isoformat()}.zip"
             try:
                 df=archive(session,url)
                 if df is not None: chunks.append(df)
             except Exception as e: print("daily archive issue",url,str(e),flush=True)
+            day += timedelta(days=1)
         if not chunks: raise RuntimeError(f"No archive data for {symbol}")
         raw=pd.concat(chunks,ignore_index=True)
         if raw.shape[1] < 6: raise RuntimeError(f"Malformed archive CSV for {symbol}: {raw.shape}")
