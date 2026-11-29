@@ -320,6 +320,7 @@ def main():
 
     candidates.sort(key=lambda x: (x["entry_time"], x["symbol"]))
     closed_candidates = [x for x in candidates if not x["is_open_at_end"]]
+    closed_candidates.sort(key=lambda x: (x["exit_time"], x["symbol"]))
     independent = bt.summarize(closed_candidates)
     profiles = default_profiles()
     summaries = []
@@ -361,6 +362,13 @@ def main():
         },
         "independent_symbol_reference": independent,
         "portfolio_scenarios": summaries,
+        "verified_system_findings": [
+            {"finding": "Futures and Spot agents assign a fixed 75.0 confidence to every successful V3 plan and 0.0 to every rejected plan; the Autopilot default minimum is 60.0.", "files": ["agents/futures/agent.py", "agents/spot/agent.py", "core/autopilot.py"]},
+            {"finding": "LearningEngine uses a 150-trade sample threshold and evaluate() exits without action while random_baseline_compared is false; runtime learning is currently observational only.", "files": ["core/learning.py"]},
+            {"finding": "The production WebSocket execution gate allows 0.30 ATR drift, while the base two-year backtest validator allows 0.10 ATR; research diagnostics override it to the production 0.30 ATR rule.", "files": ["core/autopilot.py", "scripts/backtest_v3_2y.py", "scripts/research_v3_demo_entry_alignment.py"]},
+            {"finding": "The Binance universe selector hard-caps each market at 30 symbols, although README describes a 250-symbol universe.", "files": ["core/binance_market_data.py", "core/market_scanner.py", "README.md"]},
+            {"finding": "The V3 plan calculates a fixed target for net-RR validation, but production trailing mode suppresses fixed take-profit execution and has no elapsed-time exit; the realized exit distribution therefore differs from the nominal target ratio.", "files": ["core/scalping_v3.py", "core/trailing_stop.py", "core/coordinator.py"]}
+        ],
         "limitations": [
             "Signals and individual trade paths are generated independently per symbol; the portfolio layer then applies concurrency, risk, margin and cooldown constraints.",
             "No cross-symbol correlation cap or shared order-book market-impact model is simulated.",
