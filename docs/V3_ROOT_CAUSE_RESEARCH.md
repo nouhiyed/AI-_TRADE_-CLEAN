@@ -20,6 +20,7 @@ This audit does not change production strategy rules, the trailing-stop policy, 
 - **Jesse:** it separates raw signal significance testing from full-strategy Monte Carlo. The former tests whether entry timing contains information; the latter tests whether the completed equity curve is robust to alternative trade orders and candle paths.
 - **Hummingbot:** its position executor formalizes stop-loss, take-profit, time-limit, and trailing barriers as a position lifecycle. We should test whether a time barrier improves a scalping strategy, but must not change the current exit policy without independent OOS evidence.
 - **OctoBot AI Hedge Fund:** its own README labels the multi-agent hedge-fund repository work in progress and not production-ready. Its role separation is a design reference, not proof that LLM agents create trading edge.
+- **CryptoTradingAgents / CryptoAgents:** these projects provide useful analyst, researcher, trader-planning, and risk-debate orchestration patterns. The inspected trader/risk nodes return LLM-generated plans or text decisions; the reviewed README does not provide a reproducible, cost-aware portfolio OOS result. They are research/reporting architectures, not evidence that adding more LLM agents fixes negative expectancy.
 
 ## External empirical evidence
 
