@@ -95,7 +95,6 @@ def simulate_portfolio(candidates, profile, initial_balance=1000.0, tie_break="a
     equity_curve = [balance]
     daily_key = None
     daily_loss = 0.0
-    daily_start_balance = balance
 
     max_concurrent = int(profile["max_concurrent"])
     risk_pct = float(profile["risk_pct"])
@@ -106,12 +105,11 @@ def simulate_portfolio(candidates, profile, initial_balance=1000.0, tie_break="a
     margin_cap_pct = float(profile["margin_cap_pct"])
 
     def roll_day(timestamp_ms):
-        nonlocal daily_key, daily_loss, daily_start_balance
+        nonlocal daily_key, daily_loss
         key = _day(timestamp_ms)
         if key != daily_key:
             daily_key = key
             daily_loss = 0.0
-            daily_start_balance = balance
 
     def settle(position):
         nonlocal balance, reserved_margin, reserved_risk, daily_loss
@@ -175,7 +173,8 @@ def simulate_portfolio(candidates, profile, initial_balance=1000.0, tie_break="a
             rejected["capacity"] += 1
             continue
 
-        daily_cap = daily_start_balance * max_daily_loss_pct / 100.0
+        # Match RiskManager.reserve_trade(): the 3% ceiling is recomputed from current balance.
+        daily_cap = balance * max_daily_loss_pct / 100.0
         remaining_daily = daily_cap - daily_loss
         total_risk_cap = balance * max_total_risk_pct / 100.0
         remaining_total = total_risk_cap - reserved_risk
