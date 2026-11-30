@@ -1,0 +1,26 @@
+name: V3 Regime Flow Entry Study
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - research/v3-regime-flow-entry-study
+    paths:
+      - 'scripts/v3_regime_flow_entry_study.py'
+      - 'tests/test_v3_regime_flow_entry_study.py'
+      - '.github/workflows/v3-regime-flow-entry-study.yml'
+      - 'docs/V3_REGIME_FLOW_ENTRY_STUDY.md'
+permissions:
+  contents: read
+concurrency:
+  group: v3-regime-flow-entry-study
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pandas numpy requests
+      - run: python -m unittest tests.test_v3_regime_flow_entry_study -v
