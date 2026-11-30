@@ -1,0 +1,57 @@
+name: V3 Sweep Reclaim Execution Parity Replay
+
+on:
+  push:
+    branches:
+      - research/v3-sweep-reclaim-parity-replay
+    paths:
+      - 'scripts/v3_sweep_reclaim_parity_replay.py'
+      - 'scripts/v3_regime_flow_entry_study.py'
+      - 'scripts/v3_portfolio_execution_audit.py'
+      - 'scripts/backtest_v3_2y.py'
+      - 'tests/test_v3_sweep_reclaim_parity_replay.py'
+      - '.github/workflows/v3-sweep-reclaim-parity-replay.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v3-sweep-reclaim-parity-replay
+  cancel-in-progress: true
+
+jobs:
+  parity-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+      - name: Test signal and shared-account replay
+        run: |
+          python -m unittest tests.test_v3_sweep_reclaim_parity_replay -v
+          python -m unittest tests.test_v3_portfolio_execution_audit -v
+      - name: Download historical flow data
+        run: python scripts/v3_regime_flow_entry_study.py --refresh
+      - name: Run execution-parity replay
+        env:
+          PYTHONPATH: scripts:.
+        run: |
+          python scripts/v3_sweep_reclaim_parity_replay.py \
+            --symbols "BTCUSDT,ETHUSDT,BNBUSDT,SOLUSDT,XRPUSDT,ADAUSDT,DOGEUSDT,LINKUSDT" \
+            --start "2025-11-12T00:00:00Z" \
+            --oos-start "2025-11-16T00:00:00Z" \
+            --initial-balance 1000 \
+            --out data/v3_sweep_reclaim_parity
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v3-sweep-reclaim-parity-results
+          path: data/v3_sweep_reclaim_parity/
+          if-no-files-found: warn
+          retention-days: 30
