@@ -29,9 +29,11 @@ def download(symbol,start=START,end=None):
  if not chunks:raise RuntimeError("No Binance Vision archives returned.")
  raw=pd.concat(chunks,ignore_index=True).iloc[:,:12];raw.columns=COLS
  raw=raw[["open_time","open","high","low","close","volume","close_time","quote_volume","trades","taker_buy_base","taker_buy_quote"]]
+ raw["open_time"]=pd.to_numeric(raw.open_time,errors="coerce")
  for c in raw.columns[1:]:raw[c]=pd.to_numeric(raw[c],errors="coerce")
+ raw=raw.dropna().copy()
  raw["open_time"]=pd.to_datetime(raw.open_time,unit="ms",utc=True);raw["close_time"]=pd.to_datetime(raw.close_time,unit="ms",utc=True)
- raw=raw.dropna().drop_duplicates("open_time").sort_values("open_time");raw=raw[(raw.open_time>=start)&(raw.close_time<end)].reset_index(drop=True)
+ raw=raw.drop_duplicates("open_time").sort_values("open_time");raw=raw[(raw.open_time>=start)&(raw.close_time<end)].reset_index(drop=True)
  CACHE.mkdir(parents=True,exist_ok=True);raw.to_csv(CACHE/f"flow_{symbol}_5m.csv.gz",index=False,compression="gzip");return raw
 
 def features(raw):
@@ -57,7 +59,7 @@ def events(d,symbol):
 def summarize(df):
  rows=[]
  for (h,s),g in df.groupby(["hypothesis","side"]):
-  rows.append({"hypothesis":h,"side":"LONG" if s==1 else "SHORT","n":len(g),**{f"mean_{k}":round(float(g[f"fwd{k}_atr"].mean()),4) for k in (3,6,12)},**{f"median_{k}":round(float(g[f"fwd{k}_atr"].median()),4) for k in (3,6,12)},**{f"positive_{k}_pct":round(float((g[f"fwd{k}_atr"]>0).mean()*100),2) for k in (3,6,12)}})
+  rows.append({"hypothesis":h,"side":"LONG" if s==1 else "SHORT","n":len(g),**{f"mean_{k}":round(float(g[f"fwd{k}_atr"].mean()),4) for k in (3,6,12)},**{f"median_{k}":round(float(g[f"fwd{k}_atr"].median()),4) for k in (3,6,12)},**{f"positive_{k}_pct":round(float((g[f"fwd{k}_atr"]>0).mean()*100,2) for k in (3,6,12)}})
  return pd.DataFrame(rows)
 
 def main():
