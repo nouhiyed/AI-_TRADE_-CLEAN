@@ -59,7 +59,7 @@ def events(d,symbol):
 def summarize(df):
  rows=[]
  for (h,s),g in df.groupby(["hypothesis","side"]):
-  rows.append({"hypothesis":h,"side":"LONG" if s==1 else "SHORT","n":len(g),**{f"mean_{k}":round(float(g[f"fwd{k}_atr"].mean()),4) for k in (3,6,12)},**{f"median_{k}":round(float(g[f"fwd{k}_atr"].median()),4) for k in (3,6,12)},**{f"positive_{k}_pct":round(float((g[f"fwd{k}_atr"]>0).mean()*100,2) for k in (3,6,12)}})
+  rows.append({"hypothesis":h,"side":"LONG" if s==1 else "SHORT","n":len(g),**{f"mean_{k}":round(float(g[f"fwd{k}_atr"].mean()),4) for k in (3,6,12)},**{f"median_{k}":round(float(g[f"fwd{k}_atr"].median()),4) for k in (3,6,12)},**{f"positive_{k}_pct":round(float((g[f"fwd{k}_atr"]>0).mean()*100),2) for k in (3,6,12)}})
  return pd.DataFrame(rows)
 
 def main():
